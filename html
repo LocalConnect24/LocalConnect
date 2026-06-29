@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LocalConnect - Unified Local Services Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        
+        :root {
+            --transition-bounce: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            letter-spacing: -0.01em;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.25);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(59, 130, 246, 0.5); }
+
+        header {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        button, select, input, textarea {
+            transition: var(--transition-smooth) !important;
+        }
+
+        .listing-card {
+            transition: var(--transition-bounce);
+            transform: translateY(0);
+        }
+        .listing-card:hover:not(.opacity-60) {
+            transform: translateY(-6px);
+            box-shadow: 0 22px 40px -12px rgba(59, 130, 246, 0.12);
+        }
+        .dark .listing-card:hover:not(.opacity-60) {
+            box-shadow: 0 22px 40px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .card-img-container img {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .listing-card:hover .card-img-container img {
+            transform: scale(1.06);
+        }
+
+        .category-btn .icon-box {
+            transition: var(--transition-bounce);
+        }
+        .category-btn[data-active="true"] .icon-box {
+            box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.4);
+            transform: scale(1.05);
+        }
+        .category-btn[data-active="true"][data-category="emergency"] .icon-box {
+            box-shadow: 0 10px 25px -5px rgba(220, 38, 38, 0.4);
+        }
+
+        @keyframes subtleFadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-up {
+            animation: subtleFadeUp 0.45s cubic-bezier(0.4, 0, 0.2, 1) both;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+    <header class="sticky top-0 z-40 bg-white/80 dark:bg-gray-900/80 border-b border-gray-200/60 dark:border-gray-800/60 shadow-sm transition-colors">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3 cursor-pointer group" onclick="switchPanel('customer')">
+                <div class="bg-brand-600 text-white p-2.5 rounded-xl shadow-md group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-map-location-dot text-lg"></i>
+                </div>
+                <span class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-brand-600 to-indigo-600 bg-clip-text text-transparent dark:from-brand-500 dark:to-indigo-400">LocalConnect</span>
+            </div>
+
+            <div class="hidden md:flex flex-1 max-w-md mx-8">
+                <div class="relative w-full">
+                    <input type="text" placeholder="Search homes, jobs, services, shops..." class="w-full pl-11 pr-4 py-2.5 bg-gray-100/80 dark:bg-gray-800/80 border border-transparent focus:border-brand-500 rounded-full text-sm outline-none transition focus:bg-white dark:focus:bg-gray-800 shadow-inner">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-3.5 text-gray-400 text-sm"></i>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-4">
+                <select id="roleSelector" onchange="switchPanel(this.value)" class="bg-gray-100 dark:bg-gray-800 text-xs font-semibold rounded-xl px-3 py-2 outline-none border border-transparent focus:border-brand-500 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700">
+                    <option value="customer">Customer View</option>
+                    <option value="owner">Partner / Owner Dashboard</option>
+                </select>
+
+                <button onclick="toggleDarkMode()" class="p-2.5 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition">
+                    <i id="themeIcon" class="fa-solid fa-moon text-lg"></i>
+                </button>
+
+                <div id="userProfileArea" class="flex items-center space-x-2 border-l pl-4 border-gray-200 dark:border-gray-800">
+                    <button onclick="openAuthModal()" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-sm hover:shadow-md shadow-brand-600/10">Sign In</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <div id="customerPanel" class="panel-section space-y-8 animate-fade-up">
+            <div id="categoryContainer" class="flex overflow-x-auto pb-4 space-x-6 no-scrollbar border-b border-gray-200/60 dark:border-gray-800/60">
+                <button onclick="filterCategory('all')" data-category="all" data-active="false" class="category-btn flex flex-col items-center space-y-2 group min-w-[75px]">
+                    <div class="icon-box p-3.5 rounded-2xl transition"><i class="fa-solid fa-border-all text-xl"></i></div>
+                    <span class="text-xs font-semibold label-text tracking-wide">All Items</span>
+                </button>
+                <button onclick="filterCategory('rentals')" data-category="rentals" data-active="false" class="category-btn flex flex-col items-center space-y-2 group min-w-[75px]">
+                    <div class="icon-box p-3.5 rounded-2xl transition"><i class="fa-solid fa-house-chimney text-xl"></i></div>
+                    <span class="text-xs font-semibold label-text tracking-wide">House Rent</span>
+                </button>
+                <button onclick="filterCategory('marketplace')" data-category="marketplace" data-active="false" class="category-btn flex flex-col items-center space-y-2 group min-w-[75px]">
+                    <div class="icon-box p-3.5 rounded-2xl transition"><i class="fa-solid fa-shop text-xl"></i></div>
+                    <span class="text-xs font-semibold label-text tracking-wide">Marketplace</span>
+                </button>
+                <button onclick="filterCategory('services')" data-category="services" data-active="false" class="category-btn flex flex-col items-center space-y-2 group min-w-[75px]">
+                    <div class="icon-box p-3.5 rounded-2xl transition"><i class="fa-solid fa-screwdriver-wrench text-xl"></i></div>
+                    <span class="text-xs font-semibold label-text tracking-wide">Services</span>
+                </button>
+                <button onclick="filterCategory('laundry')" data-category="laundry" data-active="false" class="category-btn flex flex-col items-center space-y-2 group min-w-[75px]">
+                    <div class="icon-box p-3.5 rounded-2xl transition"><i class="fa-solid fa-soap text-xl"></i></div>
+                    <span class="text-xs font-semibold label-text tracking-wide">Laundry</span>
+                </button>
+                <button onclick="filterCategory('jobs')" data-category="jobs" data-active="false" class="category-btn flex flex-col items-center space-y-2 group min-w-[75px]">
+                    <div class="icon-box p-3.5 rounded-2xl transition"><i class="fa-solid fa-briefcase text-xl"></i></div>
+                    <span class="text-xs font-semibold label-text tracking-wide">Local Jobs</span>
+                </button>
+                <button onclick="filterCategory('emergency')" data-category="emergency" data-active="false" class="category-btn flex flex-col items-center space-y-2 group min-w-[75px]">
+                    <div class="icon-box p-3.5 rounded-2xl transition"><i class="fa-solid fa-kit-medical text-xl"></i></div>
+                    <span class="text-xs font-bold label-text tracking-wide">Emergency</span>
+                </button>
+            </div>
+
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-gradient-to-r from-gray-900 via-gray-800 to-slate-900 p-5 rounded-2xl text-white shadow-xl dark:border dark:border-gray-800">
+                <div>
+                    <h2 id="sectionTitle" class="text-lg font-extrabold tracking-tight flex items-center gap-2"><i class="fa-solid fa-compass text-brand-500"></i> Explore Nearby Options</h2>
+                    <p class="text-xs text-gray-400 flex items-center mt-1"><i class="fa-solid fa-circle-nodes text-emerald-400 mr-1"></i> Interactive context hyper-matching engines enabled</p>
+                </div>
+                
+                <div class="flex items-center space-x-3 bg-white/10 p-2 rounded-xl backdrop-blur-md">
+                    <label class="text-xs font-bold uppercase tracking-wider text-gray-300 whitespace-nowrap pl-1"><i class="fa-solid fa-map-pin text-brand-400 mr-1"></i> Search Area:</label>
+                    <select id="locationSelector" onchange="handleLocationSearch(this.value)" class="bg-gray-900 border border-gray-700/60 rounded-lg px-3 py-1.5 text-xs font-bold outline-none text-white focus:border-brand-500 cursor-pointer min-w-[150px]">
+                        <option value="all">All Locations</option>
+                        <option value="Gachibowli">Gachibowli</option>
+                        <option value="Whitefield">Whitefield</option>
+                        <option value="Madhapur">Madhapur</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="nearByServicesWrapper" class="hidden space-y-4 bg-brand-50/40 dark:bg-brand-950/10 p-5 rounded-2xl border border-brand-100/60 dark:border-brand-900/30">
+                <h3 class="text-xs font-extrabold uppercase tracking-widest text-brand-600 dark:text-brand-400 flex items-center"><i class="fa-solid fa-wand-magic-sparkles mr-2 animate-pulse"></i> Neighborhood Services Near You</h3>
+                <div id="nearByServicesFeed" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+
+            <div class="space-y-4">
+                <h3 id="feedListHeading" class="text-md font-extrabold text-gray-400 uppercase tracking-wider text-xs">Available Local Modules</h3>
+                <div id="listingsFeed" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+            </div>
+        </div>
+
+        <div id="ownerPanel" class="panel-section hidden space-y-8 animate-fade-up">
+            <div class="flex justify-between items-center border-b pb-4 border-gray-200 dark:border-gray-800">
+                <div>
+                    <h2 class="text-xl font-extrabold tracking-tight">Business Partner Hub</h2>
+                    <p class="text-xs text-gray-400 mt-1">Configure listings, properties, inventory specifications, descriptive visual media profiles, and local limits.</p>
+                </div>
+                <span class="px-3 py-1 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold tracking-widest uppercase rounded-full border border-emerald-200/50 dark:border-emerald-900/50">Partner Mode</span>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-200/60 dark:border-gray-800/60 shadow-sm h-fit">
+                    <h3 class="text-md font-bold mb-5 flex items-center text-brand-600 dark:text-brand-400"><i class="fa-solid fa-circle-plus mr-2"></i> Create Dynamic Listing</h3>
+                    
+                    <form id="newListingForm" onsubmit="handleFormSubmission(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Module Category</label>
+                            <select id="formCategory" onchange="handleFormCategorySwitch(this.value)" class="w-full p-3 bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-semibold outline-none focus:border-brand-500">
+                                <option value="rentals">House for Rent</option>
+                                <option value="marketplace">Marketplace Product / Shop</option>
+                                <option value="services">Professional Services</option>
+                                <option value="laundry">Laundry Services</option>
+                                <option value="jobs">Local Job Vacancy</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Listing Title Label</label>
+                            <input type="text" id="formTitle" placeholder="Luxury 2BHK Apartment, Fresh Strawberries, etc." required class="w-full p-3 bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl text-xs outline-none focus:border-brand-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Detailed Profile Description</label>
+                            <textarea id="formDescription" rows="3" placeholder="Provide absolute metrics, work details, item descriptions, package schedules, or job constraints..." required class="w-full p-3 bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl text-xs outline-none focus:border-brand-500 resize-none"></textarea>
+                        </div>
+
+                        <div id="renterCriteriaBox">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Renter Demographics Group Preference</label>
+                            <select id="formRenterGroup" class="w-full p-3 bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-semibold outline-none focus:border-brand-500">
+                                <option value="Bachelors">Room for Bachelors Only</option>
+                                <option value="Family">Room for Family Only</option>
+                                <option value="Both">Suitable for Both (Family & Bachelors)</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label id="priceMetricLabel" class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Price Structure / Rate</label>
+                                <input type="text" id="formMetric" placeholder="₹24,000/mo" required class="w-full p-3 bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl text-xs outline-none focus:border-brand-500">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Feature Badge Tag</label>
+                                <input type="text" id="formBadge" placeholder="Fully Furnished / Premium Store" required class="w-full p-3 bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl text-xs outline-none focus:border-brand-500">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Proximity Area / Location Zone</label>
+                                <select id="formLocationZone" class="w-full p-3 bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-semibold outline-none focus:border-brand-500">
+                                    <option value="Gachibowli">Gachibowli</option>
+                                    <option value="Whitefield">Whitefield</option>
+                                    <option value="Madhapur">Madhapur</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Distance Metrics</label>
+                                <input type="text" id="formDistance" placeholder="1.2 km away" required class="w-full p-3 bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl text-xs outline-none focus:border-brand-500">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Work / Product Image Asset URL</label>
+                            <input type="url" id="formImg" placeholder="https://images.unsplash.com/..." class="w-full p-3 bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl text-xs outline-none focus:border-brand-500">
+                        </div>
+
+                        <button type="submit" class="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl text-xs transition shadow-md shadow-brand-600/10 uppercase tracking-wider">
+                            Publish to Live Feeds
+                        </button>
+                    </form>
+                </div>
+
+                <div class="bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-200/60 dark:border-gray-800/60 shadow-sm lg:col-span-2 space-y-4">
+                    <h3 class="text-md font-bold flex items-center"><i class="fa-solid fa-list-check mr-2 text-brand-500"></i> Local Inventory Management Control Matrix</h3>
+                    <div class="overflow-x-auto rounded-xl border border-gray-100 dark:border-gray-800">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="bg-gray-50 dark:bg-gray-800/70 text-[10px] text-gray-400 font-bold uppercase tracking-wider border-b border-gray-200 dark:border-gray-800">
+                                    <th class="p-4">Item & Location Profile</th>
+                                    <th class="p-4">Category</th>
+                                    <th class="p-4">Billing Metrics</th>
+                                    <th class="p-4">Availability Control</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventoryTableBody" class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="authModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 animate-fade-up">
+        <div class="bg-white dark:bg-gray-900 w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl relative border border-gray-100 dark:border-gray-800">
+            <div class="bg-gradient-to-br from-brand-600 to-indigo-700 p-6 text-white text-center">
+                <button onclick="closeAuthModal()" class="absolute right-4 top-4 text-white/80 hover:text-white transition text-lg"><i class="fa-solid fa-xmark"></i></button>
+                <h3 class="text-lg font-extrabold tracking-tight">Access Gate Authentication</h3>
+                <p class="text-[11px] text-white/70 mt-1">Connect profile sessions with localized node registries</p>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">User Email Signature</label>
+                    <input id="authEmail" type="email" placeholder="user@localconnect.com" class="w-full p-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs outline-none focus:border-brand-500 transition">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Mobile OTP Verification Line</label>
+                    <input id="authPhone" type="tel" placeholder="+91 00000 00000" class="w-full p-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs outline-none focus:border-brand-500 transition">
+                </div>
+
+                <button onclick="executeMockLogin()" class="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl text-xs transition uppercase tracking-wider shadow-md">
+                    Authenticate Token
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const systemState = {
+            authenticatedUser: null,
+            activeFilterContext: 'all',
+            selectedLocation: 'all'
+        };
+
+        const localMockDatabase = [
+            { id: 1, type: 'rentals', title: 'Skyline Luxury 2BHK Apartment', metric: '₹24,000/mo', rating: '4.9', img: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=500&auto=format&fit=crop&q=80', badge: 'Room for Family Only', renterGroup: 'Family', location: 'Gachibowli', detail: 'Gachibowli, Hyderabad • 1.2km away', description: 'Fully ventilated corner apartment. Features 2 spacious bedrooms, semi-modular kitchen setups, continuous water infrastructure, and dedicated basement car assignment.', available: true },
+            { id: 2, type: 'marketplace', title: 'Fresh Organic Produce Hamper', metric: '₹349 / basket', rating: '4.8', img: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=500&auto=format&fit=crop&q=80', badge: 'Supermarket', location: 'Gachibowli', detail: 'Gachibowli Hub • 0.5km away', description: 'Handpicked cluster assortment. Contains farm-fresh organic broccoli, premium hybrid tomatoes, crisp baby spinach, and local carrots sorted directly under zero-chemical conditions.', available: true },
+            { id: 3, type: 'services', title: 'Express Emergency Electrician', metric: '₹299 Base Fee', rating: '5.0', img: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=500&auto=format&fit=crop&q=80', badge: 'Certified Pro', location: 'Madhapur', detail: 'Madhapur Active Dispatch Unit', description: 'Professional deployment matrix within 30 minutes for short circuits, stabilizer failures, phase configurations, and urgent breakdown resolution services.', available: true },
+            { id: 4, type: 'laundry', title: 'SpinClean Premium Laundry', metric: '₹79 / kg', rating: '4.6', img: 'https://images.unsplash.com/photo-1545173168-9f18c8fe0172?w=500&auto=format&fit=crop&q=80', badge: 'Free Delivery', location: 'Whitefield', detail: 'Whitefield Circle Hub • 1.1km away', description: 'Antibacterial washing profile combined with steam ironing machinery. Safe execution cycles for premium cotton, woolen metrics, and luxury daily apparel sets.', available: true },
+            { id: 5, type: 'jobs', title: 'Store Delivery Executive', metric: '₹18k - 22k /mo', rating: 'New', img: 'https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=500&auto=format&fit=crop&q=80', badge: 'Immediate Joining', location: 'Madhapur', detail: 'Madhapur Commercial Sector', description: 'Requires local geographic proficiency, an active two-wheeler registration, and an updated smartphone unit. Includes dynamic fuel compensation incentives.', available: true }
+        ];
+
+        function toggleDarkMode() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            document.getElementById('themeIcon').className = isDark ? "fa-solid fa-sun text-lg" : "fa-solid fa-moon text-lg";
+        }
+
+        function switchPanel(panelId) {
+            document.querySelectorAll('.panel-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`${panelId}Panel`).classList.remove('hidden');
+            document.getElementById('roleSelector').value = panelId;
+            if (panelId === 'owner') { renderInventoryDashboardEngine(); }
+        }
+
+        function handleFormCategorySwitch(value) {
+            document.getElementById('renterCriteriaBox').style.display = value === 'rentals' ? 'block' : 'none';
+            
+            const priceLabel = document.getElementById('priceMetricLabel');
+            if (value === 'marketplace') {
+                priceLabel.innerText = "Product Price (e.g. ₹499)";
+            } else if (value === 'jobs') {
+                priceLabel.innerText = "Salary Structure (e.g. ₹20k/mo)";
+            } else {
+                priceLabel.innerText = "Price Structure / Rate";
+            }
+        }
+
+        function openAuthModal() { document.getElementById('authModal').classList.remove('hidden'); }
+        function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
+
+        function executeMockLogin() {
+            const email = document.getElementById('authEmail').value.trim();
+            if(!email) return;
+            systemState.authenticatedUser = { name: email.split('@')[0] };
+            closeAuthModal();
+            document.getElementById('userProfileArea').innerHTML = `
+                <div class="flex items-center space-x-2 bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700">
+                    <span class="text-xs font-bold">${systemState.authenticatedUser.name}</span>
+                    <button onclick="terminateSession()" class="text-gray-400 hover:text-red-500 pl-1"><i class="fa-solid fa-power-off text-xs"></i></button>
+                </div>`;
+            renderFeedEngine();
+        }
+
+        function terminateSession() {
+            systemState.authenticatedUser = null;
+            document.getElementById('userProfileArea').innerHTML = `<button onclick="openAuthModal()" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-sm shadow-brand-600/10">Sign In</button>`;
+            renderFeedEngine();
+        }
+
+        function dispatchActionRequest(listingTitle) {
+            if(!systemState.authenticatedUser) { openAuthModal(); return; }
+            alert(`Initializing communication array stream for item: "${listingTitle}"`);
+        }
+
+        function handleFormSubmission(event) {
+            event.preventDefault();
+            const category = document.getElementById('formCategory').value;
+            const title = document.getElementById('formTitle').value;
+            const description = document.getElementById('formDescription').value;
+            const metric = document.getElementById('formMetric').value;
+            let badge = document.getElementById('formBadge').value;
+            const locationZone = document.getElementById('formLocationZone').value;
+            const distance = document.getElementById('formDistance').value;
+            let img = document.getElementById('formImg').value.trim();
+
+            if (!img) {
+                if (category === 'marketplace') img = 'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=500&auto=format&fit=crop&q=80';
+                else if (category === 'laundry') img = 'https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?w=500&auto=format&fit=crop&q=80';
+                else if (category === 'jobs') img = 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=500&auto=format&fit=crop&q=80';
+                else img = 'https://images.unsplash.com/photo-1521503862198-2ae9a997bbc9?w=500&auto=format&fit=crop&q=80';
+            }
+
+            if(category === 'rentals') {
+                const grp = document.getElementById('formRenterGroup').value;
+                badge = grp === 'Both' ? 'Bachelors / Family' : `Room for ${grp} Only`;
+            }
+
+            localMockDatabase.unshift({
+                id: localMockDatabase.length + 1, type: category, title, metric, rating: '5.0', img, badge, location: locationZone, detail: `${locationZone} • ${distance}`, description, available: true
+            });
+            
+            document.getElementById('newListingForm').reset();
+            handleFormCategorySwitch('rentals'); // Reset default form label metrics
+            renderFeedEngine();
+            renderInventoryDashboardEngine();
+            alert("Dynamic Business Asset Profiling Active.");
+        }
+
+        function toggleItemAvailability(id) {
+            const index = localMockDatabase.findIndex(item => item.id === id);
+            if (index !== -1) {
+                localMockDatabase[index].available = !localMockDatabase[index].available;
+                renderFeedEngine();
+                renderInventoryDashboardEngine();
+            }
+        }
+
+        function handleLocationSearch(locationValue) {
+            systemState.selectedLocation = locationValue;
+            renderFeedEngine();
+        }
+
+        function renderInventoryDashboardEngine() {
+            const tableBody = document.getElementById('inventoryTableBody');
+            if(!tableBody) return;
+            tableBody.innerHTML = '';
+
+            localMockDatabase.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50/50 dark:hover:bg-gray-800/40 transition";
+                tr.innerHTML = `
+                    <td class="p-4">
+                        <div class="flex items-center space-x-3">
+                            <img src="${item.img}" alt="" class="w-10 h-10 object-cover rounded-lg border border-gray-100 dark:border-gray-800 shadow-sm flex-shrink-0">
+                            <div class="flex flex-col min-w-0">
+                                <span class="font-bold text-gray-800 dark:text-gray-200 truncate max-w-[160px] block">${item.title}</span>
+                                <span class="text-[10px] text-gray-400 truncate max-w-[160px]"><i class="fa-solid fa-location-dot"></i> ${item.location}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="p-4 uppercase text-[9px] tracking-wider font-extrabold text-brand-500">${item.type}</td>
+                    <td class="p-4 font-bold text-gray-700 dark:text-gray-300">${item.metric}</td>
+                    <td class="p-4">
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" ${item.available ? 'checked' : ''} onchange="toggleItemAvailability(${item.id})" class="sr-only peer">
+                            <div class="w-8 h-4 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-brand-600"></div>
+                            <span class="ml-2 text-[10px] font-bold tracking-wider uppercase">${item.available ? '<span class="text-emerald-500">Active</span>' : '<span class="text-red-500">Paused</span>'}</span>
+                        </label>
+                    </td>`;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        function renderFeedEngine() {
+            const container = document.getElementById('listingsFeed');
+            const proximityWrapper = document.getElementById('nearByServicesWrapper');
+            const proximityFeed = document.getElementById('nearByServicesFeed');
+            
+            container.innerHTML = '';
+            proximityFeed.innerHTML = '';
+            
+            let targetSet = localMockDatabase;
+            if (systemState.activeFilterContext !== 'all') targetSet = targetSet.filter(i => i.type === systemState.activeFilterContext);
+            if (systemState.selectedLocation !== 'all') targetSet = targetSet.filter(i => i.location === systemState.selectedLocation);
+
+            if (systemState.selectedLocation !== 'all') {
+                const nearbyUtilities = localMockDatabase.filter(i => i.location === systemState.selectedLocation && i.type !== 'rentals' && i.available);
+                if (nearbyUtilities.length > 0) {
+                    proximityWrapper.classList.remove('hidden');
+                    nearbyUtilities.forEach(service => {
+                        const rowCard = document.createElement('div');
+                        rowCard.className = "bg-white dark:bg-gray-900 border border-brand-100 dark:border-gray-800 rounded-xl p-3.5 flex items-center justify-between shadow-sm";
+                        rowCard.innerHTML = `
+                            <div class="flex items-center space-x-3 min-w-0">
+                                <div class="p-2.5 bg-gradient-to-br from-brand-500 to-indigo-600 text-white rounded-xl text-xs flex-shrink-0"><i class="fa-solid fa-bell-concierge"></i></div>
+                                <div class="min-w-0">
+                                    <h5 class="text-xs font-bold text-gray-800 dark:text-gray-200 truncate">${service.title}</h5>
+                                    <p class="text-[9px] text-gray-400 uppercase tracking-wider">${service.type}</p>
+                                </div>
+                            </div>
+                            <span class="text-xs font-extrabold text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/50 px-2 py-1 rounded-lg flex-shrink-0 ml-2">${service.metric}</span>`;
+                        proximityFeed.appendChild(rowCard);
+                    });
+                } else proximityWrapper.classList.add('hidden');
+            } else proximityWrapper.classList.add('hidden');
+            
+            if(targetSet.length === 0) {
+                container.innerHTML = `<div class="col-span-full text-center py-12 text-gray-400 bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800"><p class="text-xs font-medium">No active module profiles matched your specifications.</p></div>`;
+                return;
+            }
+
+            targetSet.forEach(item => {
+                const card = document.createElement('div');
+                card.className = `listing-card bg-white dark:bg-gray-900 rounded-2xl overflow-hidden border border-gray-100 dark:border-gray-800/80 shadow-sm flex flex-col justify-between ${!item.available ? 'opacity-60' : ''}`;
+                
+                card.innerHTML = `
+                    <div>
+                        <div class="relative aspect-[4/3] card-img-container overflow-hidden bg-gray-100 dark:bg-gray-800">
+                            <img src="${item.img}" class="w-full h-full object-cover" alt="">
+                            <span class="absolute top-3 left-3 bg-gray-900/80 backdrop-blur-md text-white text-[9px] px-2.5 py-1 rounded-lg font-bold uppercase tracking-wider shadow-sm">${item.badge}</span>
+                        </div>
+                        <div class="p-4 space-y-2">
+                            <div class="space-y-1">
+                                <h4 class="font-bold text-sm text-gray-900 dark:text-gray-100 truncate">${item.title}</h4>
+                                <p class="text-[11px] text-gray-400 flex items-center"><i class="fa-solid fa-location-dot text-brand-500 mr-1.5 text-[10px]"></i> ${item.detail}</p>
+                            </div>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 bg-gray-50 dark:bg-gray-800/50 p-2.5 rounded-xl border border-gray-100/70 dark:border-gray-800/40">${item.description || 'No descriptive information was provided by the localized node partner profile.'}</p>
+                        </div>
+                    </div>
+                    <div class="p-4 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between bg-gray-50/50 dark:bg-gray-900/30">
+                        <div class="flex flex-col">
+                            <span class="text-[9px] text-gray-400 uppercase font-bold tracking-wider">${item.type === 'marketplace' ? 'Product Cost' : item.type === 'jobs' ? 'Offered Wage' : 'Rate Metric'}</span>
+                            <span class="font-extrabold text-sm text-gray-900 dark:text-white">${item.metric}</span>
+                        </div>
+                        <button onclick="dispatchActionRequest('${item.title}')" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-xl transition shadow-sm">Connect</button>
+                    </div>`;
+                container.appendChild(card);
+            });
+        }
+
+        function filterCategory(category) {
+            systemState.activeFilterContext = category;
+            updateCategoryTabSelectionStyles();
+            renderFeedEngine();
+        }
+
+        function updateCategoryTabSelectionStyles() {
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                const categoryAttr = btn.getAttribute('data-category');
+                const iconBox = btn.querySelector('.icon-box');
+                const labelText = btn.querySelector('.label-text');
+
+                if (categoryAttr === systemState.activeFilterContext) {
+                    btn.setAttribute('data-active', 'true');
+                    if(categoryAttr === 'emergency') {
+                        iconBox.className = "icon-box p-3.5 bg-red-600 text-white rounded-2xl shadow-md";
+                        labelText.className = "text-xs font-extrabold text-red-600 dark:text-red-400 label-text";
+                    } else {
+                        iconBox.className = "icon-box p-3.5 bg-brand-600 text-white rounded-2xl shadow-md";
+                        labelText.className = "text-xs font-extrabold text-brand-600 dark:text-brand-400 label-text";
+                    }
+                } else {
+                    btn.setAttribute('data-active', 'false');
+                    iconBox.className = "icon-box p-3.5 bg-gray-100 dark:bg-gray-900 text-gray-500 dark:text-gray-400 rounded-2xl group-hover:bg-gray-200 dark:group-hover:bg-gray-800";
+                    labelText.className = "text-xs font-medium text-gray-500 dark:text-gray-400 label-text";
+                }
+            });
+        }
+
+        window.onload = () => { 
+            handleFormCategorySwitch('rentals');
+            updateCategoryTabSelectionStyles();
+            renderFeedEngine(); 
+        };
+    </script>
+</body>
+</html>
